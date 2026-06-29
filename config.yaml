@@ -1,0 +1,21 @@
+# Optimized for 8 GB RAM, CPU-only machines.
+ollama:
+  model: llama3.2:1b
+  # Alternatives (pull with: ollama pull <name>)
+  # - qwen2.5:0.5b   (smallest, fastest)
+  # - llama3.2:1b    (default, good balance)
+  # - phi3:mini      (better quality, slower on 8 GB)
+  host: http://127.0.0.1:11434
+  timeout_seconds: 120
+
+extraction:
+  min_chars_per_page: 40
+  max_pages_for_analysis: 25
+  max_chars_for_llm: 8000
+  ocr_dpi: 150
+  max_summary_sentences: 5
+  # tesseract_cmd: C:\Program Files\Tesseract-OCR\tesseract.exe
+
+webui:
+  host: 127.0.0.1
+  port: 7860
