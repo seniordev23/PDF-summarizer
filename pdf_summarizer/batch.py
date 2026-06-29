@@ -30,6 +30,7 @@ def summarize_pdf_files(
     model: str | None = None,
     fail_fast: bool = False,
     skip_ollama_check: bool = False,
+    max_summary_sentences: int | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
 ) -> BatchReport:
     """Summarize a list of PDF paths. Optionally write per-file JSON to output_dir."""
@@ -37,6 +38,9 @@ def summarize_pdf_files(
     if model:
         cfg = cfg.model_copy(deep=True)
         cfg.ollama.model = model
+    if max_summary_sentences is not None:
+        cfg = cfg.model_copy(deep=True)
+        cfg.extraction.max_summary_sentences = max(1, int(max_summary_sentences))
 
     if not skip_ollama_check:
         error = check_ollama(cfg.ollama)
@@ -121,6 +125,7 @@ def summarize_batch(
     force_ocr: bool = False,
     model: str | None = None,
     fail_fast: bool = False,
+    max_summary_sentences: int | None = None,
 ) -> BatchReport:
     source_dir = Path(input_dir)
     pdf_files = find_pdf_files(source_dir, recursive=recursive)
@@ -134,4 +139,5 @@ def summarize_batch(
         force_ocr=force_ocr,
         model=model,
         fail_fast=fail_fast,
+        max_summary_sentences=max_summary_sentences,
     )

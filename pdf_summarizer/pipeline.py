@@ -25,11 +25,15 @@ def summarize_pdf(
     force_ocr: bool = False,
     model: str | None = None,
     skip_ollama_check: bool = False,
+    max_summary_sentences: int | None = None,
 ) -> PDFSummary:
     cfg = config or load_config()
     if model:
         cfg = cfg.model_copy(deep=True)
         cfg.ollama.model = model
+    if max_summary_sentences is not None:
+        cfg = cfg.model_copy(deep=True)
+        cfg.extraction.max_summary_sentences = max(1, int(max_summary_sentences))
 
     if not skip_ollama_check:
         error = check_ollama(cfg.ollama)
@@ -72,5 +76,6 @@ def summarize_pdf(
         used_ocr=used_ocr,
         metadata=metadata,
         heuristic_doc_type=heuristic,
+        existing_abstract=existing_abstract,
         max_summary_sentences=cfg.extraction.max_summary_sentences,
     )

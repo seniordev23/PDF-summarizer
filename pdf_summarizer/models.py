@@ -27,10 +27,12 @@ class PDFSummary(BaseModel):
     used_ocr: bool = False
     source_metadata: dict = Field(default_factory=dict)
     heuristic_doc_type: str = "other"
+    summary_source: Literal["abstract", "generated"] = "generated"
 
     def to_display_markdown(self) -> str:
         authors = ", ".join(self.authors) if self.authors else "_Unknown_"
         date = self.publication_date or "_Unknown_"
+        heading = "Abstract" if self.summary_source == "abstract" else "Summary"
         return (
             f"## {self.title}\n\n"
             f"**Type:** {self.document_type.replace('_', ' ').title()}  \n"
@@ -39,7 +41,7 @@ class PDFSummary(BaseModel):
             f"**Pages:** {self.page_count}  \n"
             f"**Confidence:** {self.confidence:.0%}  \n"
             f"**OCR used:** {'Yes' if self.used_ocr else 'No'}  \n\n"
-            f"### Summary\n\n{self.abstract_or_summary}"
+            f"### {heading}\n\n{self.abstract_or_summary}"
         )
 
 

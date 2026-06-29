@@ -19,21 +19,33 @@ MODEL_CHOICES = [
     "phi3:mini",
 ]
 
+MAX_SENTENCES = 15
+
 
 def _pdf_path(file_obj) -> Path:
     return Path(file_obj if isinstance(file_obj, str) else file_obj.name)
+
+
+def _sentence_count(value: float) -> int:
+    return max(1, min(MAX_SENTENCES, int(value)))
 
 
 def _run_summarize(
     file_obj,
     model: str,
     force_ocr: bool,
+    max_sentences: float,
 ) -> tuple[str, str]:
     if file_obj is None:
         return "Upload a PDF file to begin.", "{}"
 
     try:
-        result = summarize_pdf(_pdf_path(file_obj), model=model, force_ocr=force_ocr)
+        result = summarize_pdf(
+            _pdf_path(file_obj),
+            model=model,
+            force_ocr=force_ocr,
+            max_summary_sentences=_sentence_count(max_sentences),
+        )
         return result.to_display_markdown(), json.dumps(
             result.model_dump(), indent=2, ensure_ascii=False
         )
@@ -58,6 +70,7 @@ def _run_batch(
     model: str,
     force_ocr: bool,
     fail_fast: bool,
+    max_sentences: float,
     progress: gr.Progress = gr.Progress(),
 ) -> tuple[str, str, str | None]:
     if not file_objs:
@@ -76,6 +89,7 @@ def _run_batch(
             model=model,
             force_ocr=force_ocr,
             fail_fast=fail_fast,
+            max_summary_sentences=_sentence_count(max_sentences),
             on_progress=on_progress,
         )
         zip_path = _create_results_zip(report, output_dir)
@@ -91,13 +105,26 @@ def _run_batch(
 def build_ui() -> gr.Blocks:
     cfg = load_config()
     default_model = cfg.ollama.model if cfg.ollama.model in MODEL_CHOICES else MODEL_CHOICES[1]
+    default_sentences = cfg.extraction.max_summary_sentences
 
     with gr.Blocks(title="PDF Summarizer") as demo:
         gr.Markdown(
             "# Offline PDF Summarizer\n"
-            "Extract **title**, **summary** (5 sentences), **publication date**, and "
+            "Extract **title**, **abstract/summary**, **publication date**, and "
             "**document type** using a local Ollama model. Optimized for 8 GB RAM — "
             f"default model: `{default_model}`."
+        )
+
+        sentence_count = gr.Slider(
+            minimum=1,
+            maximum=MAX_SENTENCES,
+            step=1,
+            value=default_sentences,
+            label="Summary sentence count",
+            info=(
+                "If the PDF has an Abstract, it is extracted and limited to this many sentences. "
+                "Otherwise a new summary of this length is generated."
+            ),
         )
 
         with gr.Tabs():
@@ -122,7 +149,7 @@ def build_ui() -> gr.Blocks:
 
                 single_run_btn.click(
                     fn=_run_summarize,
-                    inputs=[pdf_input, single_model, single_ocr],
+                    inputs=[pdf_input, single_model, single_ocr, sentence_count],
                     outputs=[single_markdown, single_json],
                 )
 
@@ -161,7 +188,13 @@ def build_ui() -> gr.Blocks:
 
                 batch_run_btn.click(
                     fn=_run_batch,
-                    inputs=[batch_input, batch_model, batch_ocr, batch_fail_fast],
+                    inputs=[
+                        batch_input,
+                        batch_model,
+                        batch_ocr,
+                        batch_fail_fast,
+                        sentence_count,
+                    ],
                     outputs=[batch_markdown, batch_json, batch_download],
                 )
 
